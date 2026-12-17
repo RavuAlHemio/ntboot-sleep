@@ -1,0 +1,14 @@
+rustc = rustc
+rustflags = --target x86_64-pc-windows-gnu -C panic=abort
+win_ld = x86_64-w64-mingw32-ld
+ldflags = --subsystem=1
+libs = -lntdll
+
+rule win_rustc_static
+  command = $rustc $rustflags --crate-type staticlib -o $out $in
+
+rule win_ld
+  command = $win_ld $ldflags -o $out $in $libs
+
+build src/libmain.a: win_rustc_static src/main.rs
+build src/ntboot-sleep.exe: win_ld src/libmain.a
