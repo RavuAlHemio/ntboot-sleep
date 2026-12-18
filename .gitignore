@@ -1,3 +1,4 @@
 .ninja_log
 src/libmain.a
+src/libmain.a.d
 src/ntboot-sleep.exe
