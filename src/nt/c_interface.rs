@@ -1,3 +1,6 @@
+#![allow(non_snake_case)]
+
+
 use core::ffi::{c_long, c_ushort, c_void};
 
 

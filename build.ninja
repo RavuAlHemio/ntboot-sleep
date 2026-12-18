@@ -1,5 +1,9 @@
 rustc = rustc
 rustflags = --color always --target x86_64-pc-windows-gnu -C panic=abort
+
+cc = x86_64-w64-mingw32-gcc
+cflags = -fno-stack-protector
+
 win_ld = x86_64-w64-mingw32-ld
 ldflags = --subsystem=1
 libs = -lntdll
@@ -8,8 +12,15 @@ rule win_rustc_static
   depfile = $out.d
   command = $rustc $rustflags --crate-type staticlib --emit link=$out,dep-info=$out.d $in
 
+rule win_cc
+  depfile = $out.d
+  command = $cc $cflags -c -MD -MF $out.d -o $out $in
+
 rule win_ld
   command = $win_ld $ldflags -o $out $in $libs
 
 build src/libmain.a: win_rustc_static src/main.rs
-build src/ntboot-sleep.exe: win_ld src/libmain.a
+build src/libchkstk.o: win_cc src/libchkstk.S
+  cflags = $cflags -DCHKSTK_MS
+build src/stackstring.o: win_cc src/stackstring.c
+build src/ntboot-sleep.exe: win_ld src/libmain.a src/stackstring.o src/libchkstk.o
