@@ -2,8 +2,12 @@ mod c_interface;
 mod notlibc;
 
 
-use crate::nt::c_interface::{HANDLE, NtClose, NtCurrentProcess, NtTerminateProcess};
-pub use crate::nt::c_interface::{NTSTATUS, WCHAR};
+use core::time::Duration;
+
+use crate::nt::c_interface::{
+    HANDLE, NtClose, NtCurrentProcess, NtDelayExecution, NtTerminateProcess,
+};
+pub use crate::nt::c_interface::{FALSE, NTSTATUS, WCHAR};
 
 
 pub struct Process {
@@ -51,4 +55,20 @@ pub fn exit(status: NTSTATUS) -> ! {
 
     // just in case that fails:
     loop {}
+}
+
+
+pub fn sleep(duration: Duration) {
+    let nanos = duration.as_nanos();
+    let units_100ns = nanos / 100;
+    let units_i128: i128 = units_100ns.try_into()
+        .unwrap_or(i128::MAX);
+    let neg_i128 = -units_i128;
+    let neg_i64: i64 = neg_i128.try_into()
+        .unwrap_or(i64::MIN);
+
+    // call
+    unsafe {
+        NtDelayExecution(FALSE, neg_i64)
+    };
 }

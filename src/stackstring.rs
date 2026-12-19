@@ -9,7 +9,7 @@ struct StackStringHolder {
 }
 
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 extern "C" fn stackstring_wchar_count(s: *const c_void) -> usize {
     let ssh = unsafe { &*(s as *const StackStringHolder) };
     let ssh_slice = unsafe { core::slice::from_raw_parts(ssh.ptr, ssh.length) };
@@ -18,7 +18,7 @@ extern "C" fn stackstring_wchar_count(s: *const c_void) -> usize {
     ssh_str.encode_utf16().count()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 extern "C" fn stackstring_wchar_encode(s: *const c_void, buf: *mut WCHAR) {
     let ssh = unsafe { &*(s as *const StackStringHolder) };
     let ssh_slice = unsafe { core::slice::from_raw_parts(ssh.ptr, ssh.length) };
@@ -32,7 +32,7 @@ extern "C" fn stackstring_wchar_encode(s: *const c_void, buf: *mut WCHAR) {
     }
 }
 
-extern "C" {
+unsafe extern "C" {
     fn stackstring_print(s: *const c_void) -> NTSTATUS;
 }
 

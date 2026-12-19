@@ -1,5 +1,5 @@
 rustc = rustc
-rustflags = --color always --target x86_64-pc-windows-gnu -C panic=abort
+rustflags = --edition 2024 --color always --target x86_64-pc-windows-gnu -C panic=abort
 
 cc = x86_64-w64-mingw32-gcc
 cflags = -fno-stack-protector

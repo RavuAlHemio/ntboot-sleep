@@ -8,6 +8,7 @@ mod stackstring;
 
 use core::ffi::c_void;
 use core::panic::PanicInfo;
+use core::time::Duration;
 
 use crate::nt::{NTSTATUS, exit};
 
@@ -23,5 +24,6 @@ fn panic_abort(panic_info: &PanicInfo<'_>) -> ! {
 extern "C" fn nt_process_startup(peb: *mut c_void) -> ! {
     let _ = peb;
     crate::stackstring::print("hi!\r\n");
+    crate::nt::sleep(Duration::from_secs(420));
     exit(NTSTATUS(0));
 }

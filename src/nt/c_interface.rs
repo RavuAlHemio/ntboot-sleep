@@ -28,6 +28,27 @@ pub struct UNICODE_STRING {
 
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[repr(transparent)]
+pub struct BOOLEAN(pub u8);
+pub const FALSE: BOOLEAN = BOOLEAN(0);
+pub const TRUE: BOOLEAN = BOOLEAN(1);
+impl From<BOOLEAN> for bool {
+    fn from(value: BOOLEAN) -> bool {
+        if value == FALSE {
+            false
+        } else {
+            true
+        }
+    }
+}
+impl From<bool> for BOOLEAN {
+    fn from(value: bool) -> BOOLEAN {
+        if value { TRUE } else { FALSE }
+    }
+}
+
+
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[repr(transparent)]
 pub struct HANDLE(pub *mut c_void);
 impl HANDLE {
     pub const fn from_usize(value: usize) -> Self { Self(value as *mut c_void) }
@@ -47,6 +68,7 @@ pub struct NTSTATUS(pub c_long);
 
 unsafe extern "system" {
     pub fn NtClose(handle: HANDLE) -> NTSTATUS;
+    pub fn NtDelayExecution(alertable: BOOLEAN, delay_interval: i64) -> NTSTATUS;
     pub fn NtDisplayString(unicode_string: *const UNICODE_STRING) -> NTSTATUS;
     pub fn NtTerminateProcess(process_handle: HANDLE, exit_status: NTSTATUS) -> !;
 }

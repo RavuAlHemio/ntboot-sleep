@@ -1,7 +1,7 @@
 use core::ffi::{c_int, c_void};
 
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn memcpy(dest: *mut c_void, src: *const c_void, n: usize) -> *mut c_void {
     let mut dest_u8 = dest as *mut u8;
     let mut src_u8 = src as *const u8;
@@ -13,7 +13,7 @@ unsafe extern "C" fn memcpy(dest: *mut c_void, src: *const c_void, n: usize) -> 
     dest
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn memset(dest: *mut c_void, byte: c_int, n: usize) -> *mut c_void {
     let mut dest_u8 = dest as *mut u8;
     let byte_u8 = byte as u8;
@@ -24,7 +24,7 @@ unsafe extern "C" fn memset(dest: *mut c_void, byte: c_int, n: usize) -> *mut c_
     dest
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn memcmp(s1: *const c_void, s2: *const c_void, n: usize) -> c_int {
     let s1_u8 = s1 as *const u8;
     let s2_u8 = s2 as *const u8;
@@ -41,7 +41,7 @@ unsafe extern "C" fn memcmp(s1: *const c_void, s2: *const c_void, n: usize) -> c
     0
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn rust_eh_personality() {
     // crash me
     crate::nt::exit(crate::nt::NTSTATUS(1));
