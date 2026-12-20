@@ -20,8 +20,8 @@ NTSTATUS stackstring_print(const stackstring *s) {
 
         stackstring_wchar_encode(s, &buf[0]);
 
-        us.Length = wchar_count;
-        us.MaximumLength = wchar_count;
+        us.Length = wchar_count * sizeof(wchar_t);
+        us.MaximumLength = wchar_count * sizeof(wchar_t);
         us.Buffer = &buf[0];
 
         return NtDisplayString(&us);

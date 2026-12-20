@@ -24,6 +24,7 @@ fn panic_abort(panic_info: &PanicInfo<'_>) -> ! {
 extern "C" fn nt_process_startup(peb: *mut c_void) -> ! {
     let _ = peb;
     crate::stackstring::print("hi!\r\n");
-    crate::nt::sleep(Duration::from_secs(420));
+    crate::nt::hard_sleep(Duration::from_secs(42));
+    crate::stackstring::print("that's it!\r\n");
     exit(NTSTATUS(0));
 }

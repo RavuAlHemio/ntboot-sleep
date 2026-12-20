@@ -61,6 +61,11 @@ impl HANDLE {
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[repr(transparent)]
 pub struct NTSTATUS(pub c_long);
+impl NTSTATUS {
+    pub const fn is_success(&self) -> bool {
+        self.0 == 0
+    }
+}
 
 
 // imported functions
@@ -70,6 +75,7 @@ unsafe extern "system" {
     pub fn NtClose(handle: HANDLE) -> NTSTATUS;
     pub fn NtDelayExecution(alertable: BOOLEAN, delay_interval: i64) -> NTSTATUS;
     pub fn NtDisplayString(unicode_string: *const UNICODE_STRING) -> NTSTATUS;
+    pub fn NtQueryPerformanceCounter(value_ptr: *mut u64, frequency_ptr_opt: *mut u64) -> NTSTATUS;
     pub fn NtTerminateProcess(process_handle: HANDLE, exit_status: NTSTATUS) -> !;
 }
 

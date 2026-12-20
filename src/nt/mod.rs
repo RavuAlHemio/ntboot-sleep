@@ -2,10 +2,13 @@ mod c_interface;
 mod notlibc;
 
 
+use core::ffi::c_ushort;
+use core::ptr::null_mut;
 use core::time::Duration;
 
 use crate::nt::c_interface::{
-    HANDLE, NtClose, NtCurrentProcess, NtDelayExecution, NtTerminateProcess,
+    HANDLE, NtClose, NtCurrentProcess, NtDelayExecution, NtDisplayString,
+    NtQueryPerformanceCounter, NtTerminateProcess, UNICODE_STRING,
 };
 pub use crate::nt::c_interface::{FALSE, NTSTATUS, WCHAR};
 
@@ -67,8 +70,127 @@ pub fn sleep(duration: Duration) {
     let neg_i64: i64 = neg_i128.try_into()
         .unwrap_or(i64::MIN);
 
-    // call
     unsafe {
         NtDelayExecution(FALSE, neg_i64)
     };
+}
+
+
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct Instant {
+    monoclock_100ns: u64,
+}
+impl Instant {
+    pub fn now() -> Self {
+        let mut monoclock_100ns = 0;
+        loop {
+            let ret = unsafe {
+                NtQueryPerformanceCounter(&raw mut monoclock_100ns, null_mut())
+            };
+            if ret.is_success() {
+                break;
+            }
+        }
+        Self {
+            monoclock_100ns,
+        }
+    }
+
+    pub fn elapsed_since(&self, earlier: Instant) -> Duration {
+        let self_100ns = self.monoclock_100ns;
+        let earlier_100ns = earlier.monoclock_100ns;
+        let delta_100ns = self_100ns.wrapping_sub(earlier_100ns);
+        let delta_100ns_u128: u128 = delta_100ns.into();
+        let delta_ns = delta_100ns_u128 * 100;
+        Duration::from_nanos_u128(delta_ns)
+    }
+
+    pub fn print_value(&self) {
+        print_i128(self.monoclock_100ns.into());
+    }
+}
+
+
+pub fn hard_sleep(mut duration: Duration) {
+    let mut start = Instant::now();
+
+    loop {
+        // eepy
+        sleep(duration);
+
+        let i_awake = Instant::now();
+        let how_long_i_slept = i_awake.elapsed_since(start);
+        if how_long_i_slept >= duration {
+            break;
+        }
+
+        // we sleep less next time
+        start = i_awake;
+        duration -= how_long_i_slept;
+    }
+}
+
+pub fn print_wchars(wchars: &[WCHAR]) {
+    let wchars_ptr: *const WCHAR = wchars.as_ptr();
+    let short_length_wchars: c_ushort = wchars.len()
+        .try_into().expect("failed to convert length in wchars to ushort");
+    let short_length_bytes = short_length_wchars
+        .checked_mul(2).expect("string too long to store byte count in ushort");
+    let unicode_string = UNICODE_STRING {
+        length: short_length_bytes,
+        maximum_length: short_length_bytes,
+        buffer: wchars_ptr as *mut WCHAR, // NtDisplayString should not modify the buffer
+    };
+    unsafe {
+        NtDisplayString(&raw const unicode_string)
+    };
+}
+
+pub fn print_i128(value: i128) {
+    // i128::MAX is 2**127-1, which is 39 digits;
+    // i128::MIN is -2**127, which is 39 digits and 1 minus sign;
+    // each ASCII digit is one WCHAR
+
+    // special-case 0, as it should theoretically have zero digits but it has one
+    if value == 0 {
+        print_wchars(&[u16::from(b'0')]);
+        return;
+    }
+
+    // special-case i128::MIN, as we cannot negate it
+    if value == -170141183460469231731687303715884105728 {
+        print_wchars(&[
+            0x002D, 0x0031, 0x0037, 0x0030, 0x0031, 0x0034, 0x0031, 0x0031,
+            0x0038, 0x0033, 0x0034, 0x0036, 0x0030, 0x0034, 0x0036, 0x0039,
+            0x0032, 0x0033, 0x0031, 0x0037, 0x0033, 0x0031, 0x0036, 0x0038,
+            0x0037, 0x0033, 0x0030, 0x0033, 0x0037, 0x0031, 0x0035, 0x0038,
+            0x0038, 0x0034, 0x0031, 0x0030, 0x0035, 0x0037, 0x0032, 0x0038,
+        ]);
+        return;
+    }
+
+    let mut words = [0u16; 40];
+    let (mut rest_value, start_i) = if value < 0 {
+        words[0] = u16::from(b'-');
+        (-value, 1)
+    } else {
+        (value, 0)
+    };
+
+    let mut i = start_i;
+    while rest_value > 0 {
+        debug_assert!(i < words.len());
+
+        let digit = u8::try_from(rest_value % 10).unwrap();
+        rest_value /= 10;
+        let ascii_digit = b'0' + digit;
+        words[i] = u16::from(ascii_digit);
+        i += 1;
+    }
+
+    let digit_slice = &mut words[start_i..i];
+    digit_slice.reverse();
+
+    let wchar_slice = &words[0..i];
+    print_wchars(wchar_slice);
 }
