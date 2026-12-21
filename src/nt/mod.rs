@@ -1,5 +1,6 @@
 mod c_interface;
 mod notlibc;
+mod stupid_once_lock;
 
 
 use core::ffi::c_ushort;
@@ -10,9 +11,13 @@ use alloca::with_alloca_zeroed;
 
 use crate::nt::c_interface::{
     HANDLE, NtClose, NtCurrentProcess, NtDelayExecution, NtDisplayString,
-    NtQueryPerformanceCounter, NtTerminateProcess, UNICODE_STRING,
+    NtQueryPerformanceCounter, NtTerminateProcess, PCUNICODE_STRING,
 };
-pub use crate::nt::c_interface::{FALSE, NTSTATUS, WCHAR};
+pub use crate::nt::c_interface::{FALSE, NTSTATUS, UNICODE_STRING, WCHAR};
+use crate::nt::stupid_once_lock::StupidOnceLock;
+
+
+static NT_DRAW_TEXT_LOCK: StupidOnceLock<Option<unsafe extern "system" fn(PCUNICODE_STRING) -> NTSTATUS>> = StupidOnceLock::new();
 
 
 pub struct Process {
@@ -41,7 +46,7 @@ impl Process {
                 self.handle,
                 exit_status,
             )
-        };
+        }
     }
 }
 impl Drop for Process {
