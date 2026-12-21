@@ -20,7 +20,7 @@ rule win_ld
   command = $win_ld $ldflags -o $out $in $libs
 
 build src/libmain.a: win_rustc_static src/main.rs
-build src/libchkstk.o: win_cc src/libchkstk.S
+build vendor/libchkstk.o: win_cc vendor/libchkstk.S
   cflags = $cflags -DCHKSTK_MS
 build src/stackstring.o: win_cc src/stackstring.c
-build src/ntboot-sleep.exe: win_ld src/libmain.a src/stackstring.o src/libchkstk.o
+build src/ntboot-sleep.exe: win_ld src/libmain.a src/stackstring.o vendor/libchkstk.o

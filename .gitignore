@@ -1,7 +1,7 @@
 .ninja_log
 
 # objects
-src/libchkstk.o
+vendor/libchkstk.o
 src/stackstring.o
 
 # libs
@@ -11,6 +11,6 @@ src/libmain.a
 src/ntboot-sleep.exe
 
 # depfiles
-src/libchkstk.o.d
 src/libmain.a.d
+vendor/libchkstk.o.d
 src/stackstring.o.d
