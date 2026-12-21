@@ -6,6 +6,8 @@ use core::ffi::c_ushort;
 use core::ptr::null_mut;
 use core::time::Duration;
 
+use alloca::with_alloca_zeroed;
+
 use crate::nt::c_interface::{
     HANDLE, NtClose, NtCurrentProcess, NtDelayExecution, NtDisplayString,
     NtQueryPerformanceCounter, NtTerminateProcess, UNICODE_STRING,
@@ -128,6 +130,32 @@ pub fn hard_sleep(mut duration: Duration) {
         start = i_awake;
         duration -= how_long_i_slept;
     }
+}
+
+pub fn print_str(text: &str) {
+    // calculate UTF-16 length
+    let utf16_len_wchars = text.encode_utf16().count();
+    let utf16_len_bytes = utf16_len_wchars * core::mem::size_of::<WCHAR>();
+
+    // can we get this down to an ushort?
+    let utf16_len_bytes_ushort: c_ushort = utf16_len_bytes.try_into().unwrap();
+
+    // pass through alloca
+    with_alloca_zeroed(utf16_len_bytes, |buf| {
+        // set up the slice
+        let word_slice = unsafe {
+            core::slice::from_raw_parts_mut(
+                buf.as_mut_ptr() as *mut WCHAR,
+                utf16_len_wchars,
+            )
+        };
+        // encode as UTF-16
+        for (dst, src) in word_slice.iter_mut().zip(text.encode_utf16()) {
+            *dst = src;
+        }
+        // spit it out
+        crate::nt::print_wchars(word_slice);
+    });
 }
 
 pub fn print_wchars(wchars: &[WCHAR]) {

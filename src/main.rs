@@ -2,8 +2,10 @@
 #![no_std]
 
 
+extern crate alloca;
+
+
 mod nt;
-mod stackstring;
 
 
 use core::ffi::c_void;
@@ -23,8 +25,8 @@ fn panic_abort(panic_info: &PanicInfo<'_>) -> ! {
 #[unsafe(export_name = "NtProcessStartup")]
 extern "C" fn nt_process_startup(peb: *mut c_void) -> ! {
     let _ = peb;
-    crate::stackstring::print("hi!\r\n");
+    crate::nt::print_str("hi!\r\n");
     crate::nt::hard_sleep(Duration::from_secs(42));
-    crate::stackstring::print("that's it!\r\n");
+    crate::nt::print_str("that's it!\r\n");
     exit(NTSTATUS(0));
 }

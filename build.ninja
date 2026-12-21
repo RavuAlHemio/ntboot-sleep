@@ -1,5 +1,6 @@
 rustc = rustc
 rustflags = --edition 2024 --color always --target x86_64-pc-windows-gnu -C panic=abort
+rustflags_alloca = --edition 2021 --color always --target x86_64-pc-windows-gnu -C panic=abort
 
 cc = x86_64-w64-mingw32-gcc
 cflags = -fno-stack-protector
@@ -12,6 +13,10 @@ rule win_rustc_static
   depfile = $out.d
   command = $rustc $rustflags --crate-type staticlib --emit link=$out,dep-info=$out.d $in
 
+rule win_rustc_rlib
+  depfile = $out.d
+  command = $rustc $rustflags --crate-type rlib --emit link=$out,dep-info=$out.d $in
+
 rule win_cc
   depfile = $out.d
   command = $cc $cflags -c -MD -MF $out.d -o $out $in
@@ -19,8 +24,12 @@ rule win_cc
 rule win_ld
   command = $win_ld $ldflags -o $out $in $libs
 
-build src/libmain.a: win_rustc_static src/main.rs
+build vendor/alloca-rs/alloca.o: win_cc vendor/alloca-rs/alloca.c
+build vendor/alloca-rs/liballoca.rlib: win_rustc_rlib vendor/alloca-rs/src/lib.rs
+  rustflags = $rustflags_alloca
 build vendor/libchkstk.o: win_cc vendor/libchkstk.S
   cflags = $cflags -DCHKSTK_MS
-build src/stackstring.o: win_cc src/stackstring.c
-build src/ntboot-sleep.exe: win_ld src/libmain.a src/stackstring.o vendor/libchkstk.o
+
+build src/libmain.a: win_rustc_static src/main.rs | vendor/alloca-rs/liballoca.rlib
+  rustflags = $rustflags --extern alloca=vendor/alloca-rs/liballoca.rlib
+build src/ntboot-sleep.exe: win_ld src/libmain.a vendor/libchkstk.o vendor/alloca-rs/alloca.o

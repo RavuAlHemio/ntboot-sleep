@@ -2,7 +2,6 @@
 
 # objects
 vendor/libchkstk.o
-src/stackstring.o
 
 # libs
 src/libmain.a
@@ -13,4 +12,3 @@ src/ntboot-sleep.exe
 # depfiles
 src/libmain.a.d
 vendor/libchkstk.o.d
-src/stackstring.o.d
