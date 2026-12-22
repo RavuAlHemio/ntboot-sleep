@@ -29,8 +29,8 @@ extern "C" fn nt_process_startup(peb: *mut c_void) -> ! {
 
     set_up_nt_draw_text();
 
-    crate::nt::print_str("hi!\r\n");
+    crate::nt::println_str("hi!");
     crate::nt::hard_sleep(Duration::from_secs(42));
-    crate::nt::print_str("that's it!\r\n");
+    crate::nt::println_str("that's it!");
     exit(NTSTATUS(0));
 }

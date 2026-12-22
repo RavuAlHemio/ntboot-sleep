@@ -164,6 +164,18 @@ pub fn print_str(text: &str) {
     });
 }
 
+pub fn println_str(text: &str) {
+    if let Some(ndt_opt) = NT_DRAW_TEXT_LOCK.get() {
+        if ndt_opt.is_some() {
+            // output without newline
+            print_str(text);
+            return;
+        }
+    }
+    print_str(text);
+    print_str("\r\n");
+}
+
 pub fn print_wchars(wchars: &[WCHAR]) {
     let wchars_ptr: *const WCHAR = wchars.as_ptr();
     let short_length_wchars: c_ushort = wchars.len()
