@@ -2,17 +2,14 @@
 #![allow(non_snake_case)]
 
 
-use core::ffi::{c_char, c_long, c_ulong, c_ushort, c_void};
+use core::ffi::{c_long, c_ulong, c_void};
+
+use windows_strings::{PCANSI_STRING, PCUNICODE_STRING, PCWSTR};
 
 
 // weak-typed typedefs
 
 
-pub type CHAR = c_char;
-pub type PCHAR = *mut CHAR;
-pub type WCHAR = c_ushort;
-pub type PWSTR = *mut WCHAR;
-pub type PCWSTR = *const WCHAR;
 pub type LONG = c_long;
 pub type PLONG = *mut LONG;
 pub type ULONG = c_ulong;
@@ -24,34 +21,7 @@ pub type PVOID = *mut c_void;
 // struct
 
 
-#[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
-#[repr(C)]
-pub struct UNICODE_STRING {
-    /// Number of bytes (not WCHARs!) currently occupied in `buffer`.
-    pub length: c_ushort,
-
-    /// Number of bytes (not WCHARS!) currently allocated for `buffer`.
-    pub maximum_length: c_ushort,
-
-    pub buffer: PWSTR,
-}
-pub type PUNICODE_STRING = *mut UNICODE_STRING;
-pub type PCUNICODE_STRING = *const UNICODE_STRING;
-
-
-#[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
-#[repr(C)]
-pub struct ANSI_STRING {
-    /// Number of bytes currently occupied in `buffer`.
-    pub length: c_ushort,
-
-    /// Number of bytes currently allocated for `buffer`.
-    pub maximum_length: c_ushort,
-
-    pub buffer: PCHAR,
-}
-pub type PANSI_STRING = *mut ANSI_STRING;
-pub type PCANSI_STRING = *const ANSI_STRING;
+// (none yet)
 
 
 // strong-typed typedefs
@@ -103,11 +73,11 @@ impl NTSTATUS {
 
 
 unsafe extern "system" {
-    pub fn LdrGetDllHandle(dll_path: PCWSTR, dll_characteristics: PULONG, dll_name: *const PCUNICODE_STRING, out_dll_handle: *mut PVOID);
-    pub fn LdrGetProcedureAddress(dll_handle: PVOID, procedure_name: PCANSI_STRING, procedure_number: ULONG, out_procedure_address: *mut PVOID);
+    pub fn LdrGetDllHandle(dll_path: PCWSTR, dll_characteristics: PULONG, dll_name: PCUNICODE_STRING, out_dll_handle: *mut PVOID) -> NTSTATUS;
+    pub fn LdrGetProcedureAddress(dll_handle: PVOID, procedure_name: PCANSI_STRING, procedure_number: ULONG, out_procedure_address: *mut PVOID) -> NTSTATUS;
     pub fn NtClose(handle: HANDLE) -> NTSTATUS;
     pub fn NtDelayExecution(alertable: BOOLEAN, delay_interval: i64) -> NTSTATUS;
-    pub fn NtDisplayString(unicode_string: *const UNICODE_STRING) -> NTSTATUS;
+    pub fn NtDisplayString(unicode_string: PCUNICODE_STRING) -> NTSTATUS;
     pub fn NtQueryPerformanceCounter(value_ptr: *mut u64, frequency_ptr_opt: *mut u64) -> NTSTATUS;
     pub fn NtTerminateProcess(process_handle: HANDLE, exit_status: NTSTATUS) -> NTSTATUS;
 }
