@@ -5,6 +5,7 @@ vendor/libchkstk.o
 
 # libs
 src/libmain.a
+vendor/libwindows_strings.rlib
 
 # executables
 src/ntboot-sleep.exe
@@ -12,3 +13,4 @@ src/ntboot-sleep.exe
 # depfiles
 src/libmain.a.d
 vendor/libchkstk.o.d
+vendor/libwindows_strings.rlib.d

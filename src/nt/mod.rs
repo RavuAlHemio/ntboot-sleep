@@ -10,14 +10,14 @@ use core::time::Duration;
 use alloca::with_alloca_zeroed;
 
 use crate::nt::c_interface::{
-    HANDLE, NtClose, NtCurrentProcess, NtDelayExecution, NtDisplayString,
+    HANDLE, LdrGetDllHandle, NtClose, NtCurrentProcess, NtDelayExecution, NtDisplayString,
     NtQueryPerformanceCounter, NtTerminateProcess, PCUNICODE_STRING,
 };
 pub use crate::nt::c_interface::{FALSE, NTSTATUS, UNICODE_STRING, WCHAR};
 use crate::nt::stupid_once_lock::StupidOnceLock;
 
 
-static NT_DRAW_TEXT_LOCK: StupidOnceLock<Option<unsafe extern "system" fn(PCUNICODE_STRING) -> NTSTATUS>> = StupidOnceLock::new();
+pub static NT_DRAW_TEXT_LOCK: StupidOnceLock<Option<unsafe extern "system" fn(PCUNICODE_STRING) -> NTSTATUS>> = StupidOnceLock::new();
 
 
 pub struct Process {
@@ -227,3 +227,13 @@ pub fn print_i128(value: i128) {
     let wchar_slice = &words[0..i];
     print_wchars(wchar_slice);
 }
+
+/*
+pub fn try_get_ntdll() {
+    let status = unsafe {
+        LdrGetDllHandle(
+
+        )
+    };
+}
+*/

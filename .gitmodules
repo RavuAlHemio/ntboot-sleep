@@ -1,3 +1,6 @@
 [submodule "vendor/alloca-rs"]
 	path = vendor/alloca-rs
 	url = https://github.com/playXE/alloca-rs.git
+[submodule "vendor/windows-rs"]
+	path = vendor/windows-rs
+	url = https://github.com/microsoft/windows-rs.git

@@ -3,6 +3,7 @@
 
 
 extern crate alloca;
+extern crate windows_strings;
 
 
 mod nt;
