@@ -180,32 +180,50 @@ pub fn println_str(text: &str) {
 }
 
 pub fn print_wchars(wchars: &[WCHAR]) {
-    let wchars_ptr: *const WCHAR = wchars.as_ptr();
-    dbg_print!("print_wchars: wchars_ptr ist 0x%016zX", wchars_ptr as usize);
-    let short_length_wchars: c_ushort = wchars.len()
+    let usize_length_wchars = wchars.len();
+    let usize_length_wchars_with_nul = usize_length_wchars + 1;
+    let short_length_wchars_with_nul: c_ushort = usize_length_wchars_with_nul
         .try_into().expect("failed to convert length in wchars to ushort");
-    let short_length_bytes = short_length_wchars
+    let short_length_bytes_with_nul = short_length_wchars_with_nul
         .checked_mul(2).expect("string too long to store byte count in ushort");
-    let unicode_string = UNICODE_STRING {
-        length: short_length_bytes,
-        maximum_length: short_length_bytes,
-        buffer: PWSTR::from_raw(wchars_ptr as *mut WCHAR), // NtDisplayString should not modify the buffer
-    };
-    if let Some(nt_draw_text_opt) = NT_DRAW_TEXT_LOCK.get() {
-        if let Some(nt_draw_text) = nt_draw_text_opt {
-            dbg_print!("calling NtDrawText");
-            let ret = unsafe {
-                nt_draw_text(&raw const unicode_string)
-            };
-            dbg_print!("NtDrawText returned 0x%08lX", ret.0);
-            return;
+    let short_length_bytes = short_length_bytes_with_nul - 2;
+
+    // NtDrawText goes all "invalid argument" on us if we
+    // 1. pass constant memory
+    // 2. don't NUL-terminate the string
+    // 3. don't set `length` to the length without NUL and `maximum_length` to the length with NUL
+    // => make a copy of wchars through alloca
+    with_alloca_zeroed(short_length_bytes_with_nul.into(), |buf| {
+        let buf_ptr = buf.as_mut_ptr();
+        let wchar_slice = unsafe {
+            core::slice::from_raw_parts_mut(
+                buf_ptr as *mut WCHAR,
+                usize_length_wchars_with_nul,
+            )
+        };
+        wchar_slice[..usize_length_wchars].copy_from_slice(wchars);
+        let unicode_string = UNICODE_STRING {
+            length: short_length_bytes,
+            maximum_length: short_length_bytes_with_nul,
+            buffer: PWSTR::from_raw(wchar_slice.as_mut_ptr() as *mut WCHAR), // NtDisplayString should not modify the buffer
+        };
+
+        if let Some(nt_draw_text_opt) = NT_DRAW_TEXT_LOCK.get() {
+            if let Some(nt_draw_text) = nt_draw_text_opt {
+                dbg_print!("calling NtDrawText");
+                let ret = unsafe {
+                    nt_draw_text(&raw const unicode_string)
+                };
+                dbg_print!("NtDrawText returned 0x%08lX", ret.0);
+                return;
+            }
         }
-    }
-    dbg_print!("calling NtDisplayString");
-    let ret = unsafe {
-        NtDisplayString(&raw const unicode_string)
-    };
-    dbg_print!("NtDisplayString returned 0x%08lX", ret.0);
+        dbg_print!("calling NtDisplayString");
+        let ret = unsafe {
+            NtDisplayString(&raw const unicode_string)
+        };
+        dbg_print!("NtDisplayString returned 0x%08lX", ret.0);
+    });
 }
 
 pub fn print_i128(value: i128) {
