@@ -10,11 +10,14 @@ use core::time::Duration;
 use alloca::with_alloca_zeroed;
 use windows_strings::{PCUNICODE_STRING, PCWSTR, PWSTR, UNICODE_STRING, WCHAR, astr, ustr};
 
+use crate::dbg_print;
 use crate::nt::c_interface::{
     HANDLE, LdrGetDllHandle, LdrGetProcedureAddress, NtClose, NtCurrentProcess, NtDelayExecution,
     NtDisplayString, NtQueryPerformanceCounter, NtTerminateProcess,
 };
-pub use crate::nt::c_interface::{FALSE, NTSTATUS, PVOID};
+pub use crate::nt::c_interface::{
+    DPFLTR_AUTOCHK_ID, DPFLTR_INFO_LEVEL, DbgPrintEx, FALSE, NTSTATUS, PVOID,
+};
 use crate::nt::stupid_once_lock::StupidOnceLock;
 
 
@@ -178,6 +181,7 @@ pub fn println_str(text: &str) {
 
 pub fn print_wchars(wchars: &[WCHAR]) {
     let wchars_ptr: *const WCHAR = wchars.as_ptr();
+    dbg_print!("print_wchars: wchars_ptr ist 0x%016zX", wchars_ptr as usize);
     let short_length_wchars: c_ushort = wchars.len()
         .try_into().expect("failed to convert length in wchars to ushort");
     let short_length_bytes = short_length_wchars
@@ -189,15 +193,19 @@ pub fn print_wchars(wchars: &[WCHAR]) {
     };
     if let Some(nt_draw_text_opt) = NT_DRAW_TEXT_LOCK.get() {
         if let Some(nt_draw_text) = nt_draw_text_opt {
-            unsafe {
+            dbg_print!("calling NtDrawText");
+            let ret = unsafe {
                 nt_draw_text(&raw const unicode_string)
             };
+            dbg_print!("NtDrawText returned 0x%08lX", ret.0);
             return;
         }
     }
-    unsafe {
+    dbg_print!("calling NtDisplayString");
+    let ret = unsafe {
         NtDisplayString(&raw const unicode_string)
     };
+    dbg_print!("NtDisplayString returned 0x%08lX", ret.0);
 }
 
 pub fn print_i128(value: i128) {
@@ -260,6 +268,7 @@ pub fn try_get_ntdll() -> Option<PVOID> {
             &raw mut dll_handle,
         )
     };
+    dbg_print!("LdrGetDllHandle(\"ntdll\") result: 0x%08lX", status.0);
     if status.is_success() {
         Some(dll_handle)
     } else {
@@ -278,6 +287,7 @@ pub fn try_get_nt_draw_text_pvoid(ntdll_handle: PVOID) -> Option<PVOID> {
             &raw mut procedure_addr,
         )
     };
+    dbg_print!("LdrGetProcedureAddress(ntdll, \"NtDrawText\") result: 0x%08lX", status.0);
     if status.is_success() {
         Some(procedure_addr)
     } else {
@@ -288,6 +298,7 @@ pub fn try_get_nt_draw_text_pvoid(ntdll_handle: PVOID) -> Option<PVOID> {
 pub fn try_get_nt_draw_text() -> Option<unsafe extern "system" fn(PCUNICODE_STRING) -> NTSTATUS> {
     let ntdll_handle = try_get_ntdll()?;
     let nt_draw_text_pvoid = try_get_nt_draw_text_pvoid(ntdll_handle)?;
+    dbg_print!("NtDrawText is at 0x%016zX", nt_draw_text_pvoid as usize);
     let nt_draw_text: Option<unsafe extern "system" fn(PCUNICODE_STRING) -> NTSTATUS> = unsafe { core::mem::transmute(nt_draw_text_pvoid) };
     nt_draw_text
 }

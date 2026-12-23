@@ -127,8 +127,11 @@ macro_rules! ustr {
             panic!("string too long for UNICODE_STRING");
         }
         const OUTPUT_LEN_BYTES_USHORT: c_ushort = OUTPUT_LEN_BYTES as c_ushort;
-        const OUTPUT: &[u16; OUTPUT_LEN_U16S] = {
-            let mut buffer = [0; OUTPUT_LEN_U16S];
+        // some Windows procedures require `buffer` to be NUL-terminated,
+        // with `length` containing the length (in bytes) without the NUL
+        // and `maximum_length` containing the length (in bytes) with it
+        const OUTPUT: &[u16; OUTPUT_LEN_U16S + 1] = {
+            let mut buffer = [0; OUTPUT_LEN_U16S + 1];
             let mut input_pos = 0;
             let mut output_pos = 0;
             while let Some((mut code_point, new_pos)) = $crate::decode_utf8_char(INPUT, input_pos) {
@@ -148,7 +151,7 @@ macro_rules! ustr {
         };
         const USTR: $crate::UNICODE_STRING = $crate::UNICODE_STRING {
             length: OUTPUT_LEN_BYTES_USHORT,
-            maximum_length: OUTPUT_LEN_BYTES_USHORT,
+            maximum_length: OUTPUT_LEN_BYTES_USHORT + 2,
             buffer: $crate::PWSTR::from_raw(OUTPUT.as_ptr() as *mut $crate::WCHAR),
         };
         USTR

@@ -4,7 +4,7 @@
 
 use core::ffi::{c_long, c_ulong, c_void};
 
-use windows_strings::{PCANSI_STRING, PCUNICODE_STRING, PCWSTR};
+use windows_strings::{PCANSI_STRING, PCSTR, PCUNICODE_STRING, PCWSTR};
 
 
 // weak-typed typedefs
@@ -73,6 +73,7 @@ impl NTSTATUS {
 
 
 unsafe extern "system" {
+    pub fn DbgPrintEx(component_id: ULONG, level: ULONG, format_string: PCSTR, ...) -> ULONG;
     pub fn LdrGetDllHandle(dll_path: PCWSTR, dll_characteristics: PULONG, dll_name: PCUNICODE_STRING, out_dll_handle: *mut PVOID) -> NTSTATUS;
     pub fn LdrGetProcedureAddress(dll_handle: PVOID, procedure_name: PCANSI_STRING, procedure_number: ULONG, out_procedure_address: *mut PVOID) -> NTSTATUS;
     pub fn NtClose(handle: HANDLE) -> NTSTATUS;
@@ -81,6 +82,13 @@ unsafe extern "system" {
     pub fn NtQueryPerformanceCounter(value_ptr: *mut u64, frequency_ptr_opt: *mut u64) -> NTSTATUS;
     pub fn NtTerminateProcess(process_handle: HANDLE, exit_status: NTSTATUS) -> NTSTATUS;
 }
+
+
+// constants
+
+
+pub const DPFLTR_AUTOCHK_ID: ULONG = 43;
+pub const DPFLTR_INFO_LEVEL: ULONG = 3;
 
 
 // macros (mostly as inline const functions)
